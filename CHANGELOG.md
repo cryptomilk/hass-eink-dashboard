@@ -5,6 +5,48 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.0] - 2026-12-04
+
+### Added
+
+- **Week Calendar widget**: weekly grid of the current week's events
+  from one or more calendar entities. Overlapping events share a
+  column, all-day events span a strip under the day headers, and
+  events outside the visible hours are stacked as chips. Short
+  widgets switch to an agenda layout, and hidden events are shown
+  as a "+N" marker.
+- **Attribute-based visibility conditions**: `visibility` conditions
+  can now check entity attributes.
+- **Graph widget**: the title can differ from the first series name.
+
+### Changed
+
+- **Requires Home Assistant 2026.12.0** and `epaper-dithering`
+  7.0.1 or newer, matching the version pinned by Home Assistant's
+  OpenDisplay integration. Older Home Assistant releases pin
+  `epaper-dithering` 6.x, which this version no longer supports.
+- Output with a measured palette now has a white background instead
+  of the measured paper gray, and pure black text stays solid.
+
+### Fixed
+
+- The integration no longer fails to set up on Home Assistant 2026.12
+  with "cannot import name 'BWRY_3_97'".
+- Visibility conditions built in the Lovelace editor no longer keep
+  the widget hidden regardless of the entity state (#146).
+- A cleared name override on the Entity, Tile, and Gauge widgets
+  falls back to the entity's friendly name instead of rendering an
+  empty label (#110).
+- Weather widget shows the precipitation probability when the
+  provider reports no precipitation amount.
+- Device Battery icon outline is drawn as one solid pixel instead of
+  two faint columns (#153).
+- Position and size fields in the editor accept any whole pixel
+  value, so widgets can reach the edge of displays whose size is not
+  a multiple of 8.
+- Calendar widgets fetch calendars concurrently, and a failing
+  calendar is logged as a warning.
+
 ## [0.9.0] - 2026-10-29
 
 ### Added
@@ -358,6 +400,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial release.
 
+[0.10.0]: https://github.com/cryptomilk/hass-eink-dashboard/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/cryptomilk/hass-eink-dashboard/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/cryptomilk/hass-eink-dashboard/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/cryptomilk/hass-eink-dashboard/compare/v0.6.0...v0.7.0
