@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   FONT_STYLE_ID,
   buildFontFaceCss,
@@ -20,6 +20,7 @@ import {
   ensureBundledFonts,
   shouldShowCopyUrl,
 } from "../src/eink-dashboard-card.js";
+import type { HomeAssistant } from "../src/types/ha.js";
 
 describe("buildHeaderText", () => {
   it("returns the device name", () => {
@@ -41,6 +42,100 @@ describe("shouldShowCopyUrl", () => {
   it("returns false for custom with webhooks", () => expect(shouldShowCopyUrl("custom", true)).toBe(false));
   it("returns false for trmnl_og", () => expect(shouldShowCopyUrl("trmnl_og", false)).toBe(false));
   it("returns false for trmnl_x", () => expect(shouldShowCopyUrl("trmnl_x", true)).toBe(false));
+});
+
+describe("Copy image URL", () => {
+  let card: HTMLElement | undefined;
+  const entryId = "test-entry";
+  const imageUrl =
+    `${window.location.origin}/api/eink_dashboard/${entryId}/image.png`;
+
+  /** Mount a Kindle card with a mocked Home Assistant connection. */
+  async function getCopyButton(): Promise<HTMLButtonElement> {
+    vi.stubGlobal("ResizeObserver", class {
+      observe(): void {}
+      disconnect(): void {}
+    });
+    const kindle = document.createElement("eink-dashboard-card") as
+      HTMLElement & {
+        setConfig(config: { config_entry: string }): void;
+        hass: HomeAssistant;
+      };
+    card = kindle;
+    kindle.setConfig({ config_entry: entryId });
+    document.body.append(kindle);
+    kindle.hass = {
+      callApi: vi.fn().mockResolvedValue({
+        device: { name: "Kindle", model: "kindle_pw4", has_webhooks: false },
+        display: { width: 600, height: 800 },
+        widgets: [],
+      }),
+      callWS: vi.fn().mockResolvedValue({ svgs: [] }),
+    } as unknown as HomeAssistant;
+    const button =
+      kindle.shadowRoot!.querySelector<HTMLButtonElement>(".copy-btn")!;
+    await vi.waitFor(() => expect(button.style.display).toBe(""));
+    return button;
+  }
+
+  afterEach(() => {
+    card?.remove();
+    vi.unstubAllGlobals();
+  });
+
+  it("copies with the Clipboard API when it is available", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    const button = await getCopyButton();
+
+    button.click();
+
+    expect(writeText).toHaveBeenCalledWith(imageUrl);
+    await vi.waitFor(() => expect(button.textContent).toBe("Copied!"));
+  });
+
+  it("copies and restores focus when the Clipboard API is absent", async () => {
+    vi.stubGlobal("navigator", {});
+    const button = await getCopyButton();
+    const execCommand = vi.fn(() => {
+      const input = document.activeElement as HTMLTextAreaElement;
+      expect(input.value).toBe(imageUrl);
+      expect(input.selectionStart).toBe(0);
+      expect(input.selectionEnd).toBe(imageUrl.length);
+      return true;
+    });
+    const previous = Object.getOwnPropertyDescriptor(document, "execCommand");
+    Object.defineProperty(document, "execCommand", {
+      configurable: true,
+      value: execCommand,
+    });
+    try {
+      button.focus();
+      button.click();
+
+      expect(execCommand).toHaveBeenCalledWith("copy");
+      expect(button.textContent).toBe("Copied!");
+      expect(card!.shadowRoot!.activeElement).toBe(button);
+      expect(document.querySelector("textarea")).toBeNull();
+    } finally {
+      if (previous) {
+        Object.defineProperty(document, "execCommand", previous);
+      } else {
+        Reflect.deleteProperty(document, "execCommand");
+      }
+    }
+  });
+
+  it("reports failure when the browser rejects the copy", async () => {
+    const writeText = vi.fn().mockRejectedValue(new Error("Permission denied"));
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    const button = await getCopyButton();
+
+    button.click();
+
+    await vi.waitFor(() => expect(button.textContent).toBe("Copy failed"));
+    expect(button.classList.contains("copied")).toBe(false);
+  });
 });
 
 describe("buildFontFaceCss", () => {
