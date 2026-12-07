@@ -479,7 +479,7 @@ class EinkDashboardCard extends HTMLElement {
     this._saveError = this.shadowRoot!.querySelector<HTMLElement>(".save-error")!;
     this._headerEl = this.shadowRoot!.querySelector<HTMLElement>(".card-header")!;
     this._copyBtn = this.shadowRoot!.querySelector<HTMLButtonElement>(".copy-btn")!;
-    this._copyBtn.addEventListener("click", () => this._onCopyUrl());
+    this._copyBtn.addEventListener("click", () => void this._onCopyUrl());
   }
 
   // ── Edit mode ─────────────────────────────────────────────────────────────
@@ -856,26 +856,54 @@ class EinkDashboardCard extends HTMLElement {
 
   // ── Copy URL ──────────────────────────────────────────────────────────────
 
-  private _onCopyUrl(): void {
+  /** Copy the image URL and briefly show the result on the button. */
+  private async _onCopyUrl(): Promise<void> {
     if (!this._resolvedEntryId) return;
-    const url = `${window.location.origin}/api/eink_dashboard/${this._resolvedEntryId}/image.png`;
-    navigator.clipboard.writeText(url).then(() => {
-      this._copyBtn.textContent = "Copied!";
-      this._copyBtn.classList.add("copied");
-      if (this._copyTimeout) clearTimeout(this._copyTimeout);
-      this._copyTimeout = setTimeout(() => {
-        this._copyBtn.textContent = "Copy image URL";
-        this._copyBtn.classList.remove("copied");
-        this._copyTimeout = null;
-      }, 2000);
-    }).catch(() => {
-      this._copyBtn.textContent = "Copy failed";
-      if (this._copyTimeout) clearTimeout(this._copyTimeout);
-      this._copyTimeout = setTimeout(() => {
-        this._copyBtn.textContent = "Copy image URL";
-        this._copyTimeout = null;
-      }, 2000);
-    });
+    const button = this._copyBtn;
+    const url = `${window.location.origin}/api/eink_dashboard/`
+      + `${this._resolvedEntryId}/image.png`;
+    let copied: boolean;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        copied = true;
+      } else {
+        copied = this._copyUrlFromSelection(url);
+      }
+    } catch {
+      copied = false;
+    }
+
+    if (button !== this._copyBtn || !this._connected) return;
+    button.textContent = copied ? "Copied!" : "Copy failed";
+    button.classList.toggle("copied", copied);
+    if (this._copyTimeout) clearTimeout(this._copyTimeout);
+    this._copyTimeout = setTimeout(() => {
+      button.textContent = "Copy image URL";
+      button.classList.remove("copied");
+      this._copyTimeout = null;
+    }, 2000);
+  }
+
+  /** Copy during a click if HTTP makes the Clipboard API unavailable. */
+  private _copyUrlFromSelection(url: string): boolean {
+    if (typeof document.execCommand !== "function") return false;
+    const focused = this.shadowRoot?.activeElement ?? document.activeElement;
+    const input = document.createElement("textarea");
+    input.value = url;
+    input.readOnly = true;
+    input.style.cssText = "position: fixed; top: 0; left: 0; opacity: 0";
+    document.body.append(input);
+    try {
+      input.focus({ preventScroll: true });
+      input.select();
+      return document.execCommand("copy");
+    } finally {
+      input.remove();
+      if (focused instanceof HTMLElement) {
+        focused.focus({ preventScroll: true });
+      }
+    }
   }
 
   // ── Drag / resize interaction ─────────────────────────────────────────────
