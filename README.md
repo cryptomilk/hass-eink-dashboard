@@ -12,7 +12,8 @@ headless browser or other server component required running.
 - **Device presets** - built-in profiles for Kindle 4/5, Paperwhite 1-4,
   Oasis 2/3, TRMNL OG/X/RGB, or enter a custom resolution
 - **Portrait and landscape** - rotation is handled automatically based on the
-  device preset and chosen orientation
+  device preset and chosen orientation, with upside-down variants for devices
+  mounted the other way round
 - **WYSIWYG Lovelace editor** - drag, resize, and configure widgets on a
   server-rendered SVG preview that matches your device's exact pixel dimensions
 - **Pull and push delivery** - devices can fetch the image on their own

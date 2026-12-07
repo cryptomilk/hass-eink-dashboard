@@ -131,6 +131,35 @@ class TestEinkDashboardConfigFlow:
         assert opts["height"] == 758
         assert opts["rotation"] == 90
 
+    @pytest.mark.parametrize(
+        ("orientation", "width", "height", "rotation"),
+        [
+            ("portrait", 758, 1024, 0),
+            ("landscape", 1024, 758, 90),
+            ("portrait_flipped", 758, 1024, 180),
+            ("landscape_flipped", 1024, 758, 270),
+        ],
+    )
+    async def test_kindle_orientation_rotation(
+        self,
+        hass: HomeAssistant,
+        orientation: str,
+        width: int,
+        height: int,
+        rotation: int,
+    ) -> None:
+        # Flipped orientations keep the canvas size and add 180 degrees.
+        flow = await _make_config_flow(hass)
+        result = await flow.async_step_user(
+            {**_USER_INPUT_KINDLE, "orientation": orientation},
+        )
+
+        assert result["type"] is FlowResultType.CREATE_ENTRY
+        opts = result["options"]
+        assert opts["width"] == width
+        assert opts["height"] == height
+        assert opts["rotation"] == rotation
+
     async def test_kindle_pw4_dimensions(self, hass: HomeAssistant) -> None:
         # Different device preset produces correct canvas size.
         flow = await _make_config_flow(hass)
@@ -320,6 +349,32 @@ class TestEinkDashboardConfigFlow:
         assert flow._data["height"] == 480
         assert flow._data["rotation"] == 0
         assert flow._data["display_levels"] == 2
+
+    @pytest.mark.parametrize(
+        ("orientation", "width", "height", "rotation"),
+        [
+            ("landscape_flipped", 800, 480, 180),
+            ("portrait_flipped", 480, 800, 270),
+        ],
+    )
+    async def test_trmnl_flipped_rotation(
+        self,
+        hass: HomeAssistant,
+        orientation: str,
+        width: int,
+        height: int,
+        rotation: int,
+    ) -> None:
+        # Native-landscape TRMNL: flipped adds 180 degrees to its rotation.
+        flow = await _make_config_flow(hass)
+        await flow.async_step_user(
+            {**_USER_INPUT_TRMNL, "orientation": orientation},
+        )
+        await flow.async_step_screen_portion({"screen_portion": "full"})
+
+        assert flow._data["width"] == width
+        assert flow._data["height"] == height
+        assert flow._data["rotation"] == rotation
 
     async def test_trmnl_portrait_rotation(self, hass: HomeAssistant) -> None:
         # TRMNL in portrait orientation swaps dimensions and sets
@@ -1558,6 +1613,32 @@ class TestEinkDashboardOptionsFlow:
         assert result["data"]["width"] == 1024
         assert result["data"]["height"] == 758
         assert result["data"]["rotation"] == 90
+
+    async def test_device_settings_flip_keeps_canvas(
+        self,
+        hass: HomeAssistant,
+    ) -> None:
+        # Flipping a landscape Kindle keeps the canvas (so the layout
+        # still fits) and only changes the rotation.
+        flow = await _make_options_flow(
+            hass,
+            {
+                "device_model": "kindle_pw",
+                "orientation": "landscape",
+                "width": 1024,
+                "height": 758,
+                "rotation": 90,
+            },
+        )
+        result = await flow.async_step_device_settings(
+            {"device_model": "kindle_pw", "orientation": "landscape_flipped"}
+        )
+
+        assert result["type"] is FlowResultType.CREATE_ENTRY
+        assert result["data"]["orientation"] == "landscape_flipped"
+        assert result["data"]["width"] == 1024
+        assert result["data"]["height"] == 758
+        assert result["data"]["rotation"] == 270
 
     async def test_device_settings_area_saved(
         self, hass: HomeAssistant

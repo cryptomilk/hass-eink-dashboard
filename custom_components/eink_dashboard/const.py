@@ -363,21 +363,44 @@ def resolve_font_family(options: Mapping[str, Any]) -> FontFamily:
     return default_font_family(options)
 
 
+# Orientation choices.  The ``_flipped`` variants turn the image a
+# further 180 degrees, for a device mounted upside down (e.g. so its
+# cable leaves from the other side).
+ORIENTATIONS: list[str] = [
+    "portrait",
+    "landscape",
+    "portrait_flipped",
+    "landscape_flipped",
+]
+
+
 def resolve_display(
     preset_key: str,
     orientation: str,
 ) -> tuple[int, int, int, DevicePreset]:
-    """Return (canvas_width, canvas_height, rotation, preset)."""
+    """Return (canvas_width, canvas_height, rotation, preset).
+
+    Args:
+        preset_key: Key into ``DEVICE_PRESETS``; ``"custom"`` is not
+            supported.
+        orientation: One of ``ORIENTATIONS``.
+
+    Returns:
+        The canvas size for the orientation, the counter-clockwise
+        rotation in degrees (0, 90, 180 or 270) that turns the canvas
+        into the panel's native image, and the preset.
+    """
     if preset_key == "custom":
         raise ValueError(
             "resolve_display does not support the 'custom' preset"
         )
     p = DEVICE_PRESETS[preset_key]
     native_portrait = not p.native_landscape
-    want_portrait = orientation == "portrait"
+    want_portrait = orientation.startswith("portrait")
+    flip = 180 if orientation.endswith("_flipped") else 0
     if native_portrait == want_portrait:
-        return p.width, p.height, 0, p
-    return p.height, p.width, 90, p
+        return p.width, p.height, flip, p
+    return p.height, p.width, 90 + flip, p
 
 
 def display_ppi(options: Mapping[str, Any]) -> int | None:
