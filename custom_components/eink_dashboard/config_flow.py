@@ -69,6 +69,7 @@ from .const import (
     DEFAULT_WIDTH,
     DEVICE_PRESETS,
     DOMAIN,
+    ORIENTATIONS,
     PIXEL_FONT_LIMIT_OPTIONS,
     DateFormat,
     FontFamily,
@@ -184,7 +185,7 @@ def _build_user_schema(
                 "orientation", default=default_orientation
             ): SelectSelector(
                 SelectSelectorConfig(
-                    options=["portrait", "landscape"],
+                    options=ORIENTATIONS,
                     translation_key="orientation",
                 )
             ),
@@ -1059,7 +1060,7 @@ class EinkDashboardOptionsFlow(OptionsFlow):
                 default=opts.get("orientation", "portrait"),
             ): SelectSelector(
                 SelectSelectorConfig(
-                    options=["portrait", "landscape"],
+                    options=ORIENTATIONS,
                     translation_key="orientation",
                 )
             ),

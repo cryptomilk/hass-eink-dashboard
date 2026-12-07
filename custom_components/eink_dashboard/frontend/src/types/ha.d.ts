@@ -129,7 +129,7 @@ export interface DeviceInfo {
   model: string;
   /** Human-readable model label for display. */
   model_label: string;
-  /** Current orientation: "portrait" or "landscape". */
+  /** Current orientation: "portrait", "landscape", "portrait_flipped" or "landscape_flipped". */
   orientation: string;
   /** HA area ID the device is assigned to, or null. */
   area_id: string | null;

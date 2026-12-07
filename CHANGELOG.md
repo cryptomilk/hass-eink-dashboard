@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Upside-down orientations**: *Portrait (upside down)* and
+  *Landscape (upside down)* turn the image a further 180 degrees, for
+  a device mounted the other way round (e.g. so its cable leaves from
+  the other side). The canvas size, and so the layout, is unchanged.
+
 ## [0.10.0] - 2026-12-04
 
 ### Added

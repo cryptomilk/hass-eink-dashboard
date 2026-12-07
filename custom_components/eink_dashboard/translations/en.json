@@ -12,7 +12,7 @@
         },
         "data_description": {
           "device_model": "Select your e-ink display model",
-          "orientation": "Portrait or landscape layout"
+          "orientation": "Portrait or landscape layout; upside down turns the image 180° for a device mounted the other way round"
         }
       },
       "screen_portion": {
@@ -98,7 +98,7 @@
         },
         "data_description": {
           "device_model": "Select your e-ink display model",
-          "orientation": "Portrait or landscape layout",
+          "orientation": "Portrait or landscape layout; upside down turns the image 180° for a device mounted the other way round",
           "battery_entity_id": "Entity providing battery level for the Device Battery widget, see the [setup guide]({trmnl_docs_url}) for details",
           "width": "Canvas width; only used for the Custom device model",
           "height": "Canvas height; only used for the Custom device model",
@@ -282,7 +282,9 @@
     "orientation": {
       "options": {
         "portrait": "Portrait",
-        "landscape": "Landscape"
+        "landscape": "Landscape",
+        "portrait_flipped": "Portrait (upside down)",
+        "landscape_flipped": "Landscape (upside down)"
       }
     },
     "locale_number_format": {
