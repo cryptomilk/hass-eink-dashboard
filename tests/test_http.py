@@ -23,7 +23,7 @@ from homeassistant.components.frontend import (
     UrlManager,
 )
 from homeassistant.setup import async_setup_component
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.eink_dashboard.const import (
     DEFAULT_HEIGHT,
@@ -38,7 +38,7 @@ from custom_components.eink_dashboard.http import (
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
-    from pytest_homeassistant_custom_component.typing import (
+    from pytest_homeassistant.typing import (
         ClientSessionGenerator,
     )
 

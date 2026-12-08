@@ -26,7 +26,7 @@ from homeassistant.components.frontend import (
 )
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components import eink_dashboard as eink_init
 from custom_components.eink_dashboard import (

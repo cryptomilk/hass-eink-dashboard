@@ -25,7 +25,7 @@ from homeassistant.components.media_source import (
     MediaSourceItem,
     Unresolvable,
 )
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.eink_dashboard.const import DOMAIN
 from custom_components.eink_dashboard.data import EinkDashboardRuntimeData
