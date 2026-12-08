@@ -22,6 +22,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.template import TemplateError
 from PIL import Image
 from pytest_homeassistant.common import MockConfigEntry
@@ -123,9 +124,9 @@ class TestEinkDashboardImage:
     ) -> None:
         entity, entry = make_entity()
 
-        assert entity._attr_device_info == {
-            "identifiers": {(DOMAIN, entry.entry_id)}
-        }
+        assert entity._attr_device_info == DeviceInfo(
+            identifiers={(DOMAIN, entry.entry_id)}
+        )
 
     async def test_async_image_returns_none_before_refresh(
         self, make_entity: Callable[..., Any]
