@@ -26,13 +26,13 @@ from homeassistant.components.frontend import (
 )
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.eink_dashboard.const import DOMAIN
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
-    from pytest_homeassistant_custom_component.typing import (
+    from pytest_homeassistant.typing import (
         MockHAClientWebSocket,
         WebSocketGenerator,
     )
@@ -63,7 +63,7 @@ async def _setup_entry(
 
     Args:
         hass: Home Assistant instance.
-        hass_ws_client: phacc fixture that connects a WS test client.
+        hass_ws_client: Fixture that connects a WebSocket test client.
         widgets: Widget list to expose to the WS handlers, or None to
             leave the store-loaded (empty) list untouched.
         options: Config entry options, or None for a default preset.
