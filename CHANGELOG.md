@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   *Landscape (upside down)* turn the image a further 180 degrees, for
   a device mounted the other way round (e.g. so its cable leaves from
   the other side). The canvas size, and so the layout, is unchanged.
+- **Calendar widget event label**: a new *Event label* option
+  (`date_label`) shows the day and time (default, "Today 14:30"), the
+  time only ("14:30") or the day only ("Today"). Time only suits a
+  widget that lists a single day under a heading that already names
+  it, and leaves more room for the event names.
 
 ## [0.10.0] - 2026-12-04
 

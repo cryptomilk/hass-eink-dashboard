@@ -41,6 +41,7 @@ from .const import (
     DEFAULT_ROW_H,
     DEFAULT_USE_SYSTEM_FONTS,
     PADDING,
+    CalendarDateLabel,
     DisplayConfig,
     FontWeight,
     NumberFormat,
@@ -864,6 +865,7 @@ def _format_calendar_label(
     today: date,
     time_format: str = "24",
     language: str = "en",
+    date_label: CalendarDateLabel = CalendarDateLabel.DAY_TIME,
 ) -> str:
     """Format a calendar event start time as a right-aligned label.
 
@@ -884,10 +886,15 @@ def _format_calendar_label(
         language: BCP 47 language code used to translate the
             relative label and localize the weekday/month
             abbreviations. Defaults to English.
+        date_label: Which parts to show.  ``DAY_TIME`` (default)
+            shows the day and, for timed events, the time;
+            ``TIME`` shows only the time (all-day events keep
+            their day label); ``DAY`` shows only the day.
 
     Returns:
         A label such as ``"Today"``, ``"Today 14:00"``,
-        ``"Tomorrow"``, ``"Mon 09:30"``, or ``"Jun 16"``.
+        ``"Tomorrow"``, ``"Mon 09:30"``, ``"Jun 16"``, or, with
+        ``date_label=TIME``, ``"14:00"``.
     """
     event_date, hm = _parse_calendar_dt(start)
     delta = (event_date - today).days
@@ -902,15 +909,19 @@ def _format_calendar_label(
         month = _month_abbrev(event_date, language)
         day_label = f"{month} {event_date.day}"
 
-    if all_day or hm is None:
+    if all_day or hm is None or date_label == CalendarDateLabel.DAY:
         return day_label
 
     hour, minute = hm
     if time_format == "12":
         ampm = "AM" if hour < 12 else "PM"
         h12 = hour % 12 or 12
-        return f"{day_label} {h12}:{minute:02d} {ampm}"
-    return f"{day_label} {hour}:{minute:02d}"
+        time_label = f"{h12}:{minute:02d} {ampm}"
+    else:
+        time_label = f"{hour}:{minute:02d}"
+    if date_label == CalendarDateLabel.TIME:
+        return time_label
+    return f"{day_label} {time_label}"
 
 
 def _is_event_now(start: str, end: str, now: datetime) -> bool:

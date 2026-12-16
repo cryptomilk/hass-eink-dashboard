@@ -558,6 +558,8 @@ class CalendarWidget(WidgetBase, ListFields, total=False):
     """Days of events to fetch."""
     hide_icon: bool
     """Suppress the row icons."""
+    date_label: str
+    """``CalendarDateLabel`` value for the right-hand event label."""
 
 
 class WeekCalendarWidget(WidgetBase, total=False):

@@ -1541,6 +1541,20 @@ export const SCHEMAS: Record<
             number: { min: 1, max: 30, mode: "box" },
           },
         },
+        {
+          name: "date_label",
+          default: "day_time",
+          selector: {
+            select: {
+              mode: "dropdown",
+              options: [
+                { value: "day_time", label: "Day and time" },
+                { value: "time", label: "Time only" },
+                { value: "day", label: "Day only" },
+              ],
+            },
+          },
+        },
       ],
     },
     {
@@ -2193,6 +2207,7 @@ export const LABELS: Record<string, string> = {
   hide_fill: "Hide fill",
   max_events: "Max events",
   days_ahead: "Days ahead",
+  date_label: "Event label",
   start_hour: "First hour",
   end_hour: "Last hour",
   min: "Minimum",
