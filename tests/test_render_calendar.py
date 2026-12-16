@@ -25,6 +25,7 @@ from custom_components.eink_dashboard.const import (
     COLOR_GRAY,
     COLOR_LIGHT_GRAY,
     DEFAULT_ROW_H,
+    CalendarDateLabel,
     color_to_hex,
 )
 from custom_components.eink_dashboard.render import (
@@ -245,6 +246,48 @@ class TestCalendarHelpers:
             time_format="12",
         )
         assert label == "Tomorrow 2:30 PM"
+
+    def test_format_label_time_only(self) -> None:
+        # date_label=TIME drops the day part of a timed event.
+        label = _format_calendar_label(
+            "2026-06-12T10:00:00",
+            all_day=False,
+            today=dt.date(2026, 6, 11),
+            date_label=CalendarDateLabel.TIME,
+        )
+        assert label == "10:00"
+
+    def test_format_label_time_only_12hour(self) -> None:
+        # date_label=TIME keeps the AM/PM suffix in 12-hour mode.
+        label = _format_calendar_label(
+            "2026-06-11T14:30:00",
+            all_day=False,
+            today=dt.date(2026, 6, 11),
+            time_format="12",
+            date_label=CalendarDateLabel.TIME,
+        )
+        assert label == "2:30 PM"
+
+    def test_format_label_time_only_allday(self) -> None:
+        # All-day events have no time, so date_label=TIME falls back
+        # to the day label instead of an empty string.
+        label = _format_calendar_label(
+            "2026-06-11",
+            all_day=True,
+            today=dt.date(2026, 6, 11),
+            date_label=CalendarDateLabel.TIME,
+        )
+        assert label == "Today"
+
+    def test_format_label_day_only(self) -> None:
+        # date_label=DAY drops the time of a timed event.
+        label = _format_calendar_label(
+            "2026-06-14T09:00:00",
+            all_day=False,
+            today=dt.date(2026, 6, 11),
+            date_label=CalendarDateLabel.DAY,
+        )
+        assert label == "Sun"
 
     def test_format_label_midnight(self) -> None:
         # Midnight formats as 0:00 in 24-hour mode.
@@ -813,6 +856,28 @@ class TestRenderCalendar:
         assert "<circle" not in svg
         assert "<path" not in svg
         assert f'<text\n  x="{m.padding}"' in svg
+
+    def test_calendar_date_label_time(self) -> None:
+        # date_label="time" renders the start time without the day.
+        w = self._widget(
+            entity="calendar.future_only", h=DEFAULT_ROW_H, date_label="time"
+        )
+        with patch(_PATCH_NOW, wraps=dt.date) as mock_dt:
+            mock_dt.today.return_value = _TODAY
+            svg = render_widget_svg(w, self._config())
+        assert ">14:00<" in svg
+        assert "Mon" not in svg
+
+    def test_calendar_date_label_invalid_falls_back(self) -> None:
+        # An unknown date_label value renders the default day and
+        # time label instead of failing.
+        w = self._widget(
+            entity="calendar.future_only", h=DEFAULT_ROW_H, date_label="bogus"
+        )
+        with patch(_PATCH_NOW, wraps=dt.date) as mock_dt:
+            mock_dt.today.return_value = _TODAY
+            svg = render_widget_svg(w, self._config())
+        assert ">Mon 14:00<" in svg
 
     def test_calendar_row_height_caps_rows(self) -> None:
         # row_height sets the maximum row height: a tall widget

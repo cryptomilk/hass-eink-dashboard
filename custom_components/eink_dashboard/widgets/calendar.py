@@ -25,6 +25,7 @@ from ..const import (
     DEFAULT_CARD_STYLE,
     DEFAULT_ROW_H,
     PADDING,
+    CalendarDateLabel,
     DisplayConfig,
     FontWeight,
     color_to_hex,
@@ -92,6 +93,9 @@ def _build_calendar_context(
             density; also the per-row size when ``h`` is omitted),
             ``hide_icon`` (omit the icon circles; text starts at
             the left padding; default ``False``),
+            ``date_label`` (``CalendarDateLabel`` value for the
+            right-hand label: ``"day_time"``, ``"time"`` or
+            ``"day"``; default ``"day_time"``),
             ``divider_width`` (fixed divider stroke in px; ``0``
             hides dividers; default 1),
             ``card_style`` (``"border"``, ``"left_bar"``,
@@ -124,6 +128,7 @@ def _build_calendar_context(
     card_style = widget.get("card_style", DEFAULT_CARD_STYLE)
     title: str = widget.get("title", "")
     hide_icon: bool = bool(widget.get("hide_icon", False))
+    date_label = _date_label(widget)
     max_row_h = _max_row_height(widget, config)
     time_format: str = config.get("time_format", "24")
     language: str = config.get("language", "en")
@@ -234,7 +239,7 @@ def _build_calendar_context(
         all_day = bool(event.get("all_day", False))
 
         label = _format_calendar_label(
-            start, all_day, today, time_format, language
+            start, all_day, today, time_format, language, date_label
         )
         is_now = _is_event_now(start, end, now)
         start_date, _ = _parse_calendar_dt(start)
@@ -293,3 +298,23 @@ def _build_calendar_context(
         "divider_y_off": divider_y_off,
         "hide_icon": hide_icon,
     }
+
+
+def _date_label(widget: CalendarWidget) -> CalendarDateLabel:
+    """Resolve the event label option.
+
+    Args:
+        widget: Widget config dict, carrying the optional
+            ``date_label`` key.
+
+    Returns:
+        The configured label content.  An unknown or non-string
+        value (stale or hand-edited configs) falls back to
+        ``CalendarDateLabel.DAY_TIME`` rather than failing the
+        render.
+    """
+    raw = widget.get("date_label", CalendarDateLabel.DAY_TIME)
+    try:
+        return CalendarDateLabel(raw)
+    except (ValueError, TypeError):
+        return CalendarDateLabel.DAY_TIME

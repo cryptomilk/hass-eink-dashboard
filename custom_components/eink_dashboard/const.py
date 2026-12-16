@@ -585,6 +585,23 @@ class DayLabelFormat(StrEnum):
     """Month and day without the weekday -- e.g. ``"Oct 18"``."""
 
 
+class CalendarDateLabel(StrEnum):
+    """Content of the calendar widget's right-hand event label.
+
+    Selects whether each event row shows its day, its start time or
+    both.  All-day events have no start time, so ``TIME`` shows their
+    day label instead.
+    """
+
+    DAY_TIME = "day_time"
+    """Day and start time -- e.g. ``"Today 14:30"`` or ``"Mon 9:00"``."""
+    TIME = "time"
+    """Start time only -- e.g. ``"14:30"``.  Useful when the widget
+    lists a single day and a heading already names it."""
+    DAY = "day"
+    """Day only -- e.g. ``"Today"`` or ``"Mon"``."""
+
+
 class WidgetType(StrEnum):
     """Supported widget type identifiers."""
 
