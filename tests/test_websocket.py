@@ -717,3 +717,87 @@ class TestWsRenderWidgets:
 
         assert not result["success"]
         assert result["error"]["code"] == websocket_api.ERR_INVALID_FORMAT
+
+
+async def test_layout_roundtrip(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    # Save the same list the editor understands and reject stale edits.
+    client, entry = await _setup_entry(hass, hass_ws_client)
+    read = {"type": "eink_dashboard/get_layout", "entry_id": entry.entry_id}
+    await client.send_json({"id": 1, **read})
+    before = (await client.receive_json())["result"]
+    assert before["widgets"] == []
+    assert before["display"]["width"] == 758
+    assert "heading" in before["widget_types"]
+    widgets = [{"type": "heading", "text": "Today", "x": 12, "y": 5}]
+    write = {
+        "type": "eink_dashboard/set_layout",
+        "entry_id": entry.entry_id,
+        "expected_revision": before["revision"],
+        "widgets": widgets,
+    }
+    entity = entry.runtime_data.entity
+    with patch.object(
+        entity, "async_request_refresh", new_callable=AsyncMock
+    ) as refresh:
+        await client.send_json({"id": 2, **write})
+        saved = (await client.receive_json())["result"]
+        assert saved["revision"] != before["revision"]
+        assert saved["count"] == 1
+        await client.send_json({"id": 3, **write, "widgets": []})
+        assert (await client.receive_json())["error"]["code"] == "conflict"
+        refresh.assert_awaited_once_with(widgets)
+    await client.send_json({"id": 4, **read})
+    after = (await client.receive_json())["result"]
+    assert after["widgets"] == widgets
+    assert after["revision"] == saved["revision"]
+    assert await entry.runtime_data.store.async_load() == widgets
+
+
+async def test_layout_invalid_input(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    # Bad widget data, unknown entries and missing revisions must never save.
+    client, entry = await _setup_entry(hass, hass_ws_client)
+    msg = {
+        "type": "eink_dashboard/set_layout",
+        "entry_id": entry.entry_id,
+        "widgets": [],
+    }
+    await client.send_json({"id": 1, **msg})
+    assert not (await client.receive_json())["success"]
+    msg["expected_revision"] = "stale"
+    for i, widgets in enumerate(
+        ([{"type": "unknown"}], [{"type": []}], [{"type": "frame"}] * 201), 2
+    ):
+        await client.send_json({"id": i, **msg, "widgets": widgets})
+        assert (await client.receive_json())["error"][
+            "code"
+        ] == "invalid_layout"
+    await client.send_json({"id": 5, **msg, "entry_id": "missing"})
+    assert (await client.receive_json())["error"]["code"] == "not_found"
+    assert entry.runtime_data.widgets == []
+
+
+async def test_layout_requires_admin(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    hass_read_only_access_token: str,
+) -> None:
+    # Non-admin WebSocket clients cannot read or overwrite layouts.
+    _, entry = await _setup_entry(hass, hass_ws_client)
+    client = await hass_ws_client(
+        hass, access_token=hass_read_only_access_token
+    )
+    for i, action in enumerate(("get_layout", "set_layout"), 1):
+        msg = {
+            "id": i,
+            "type": f"eink_dashboard/{action}",
+            "entry_id": entry.entry_id,
+        }
+        if action == "set_layout":
+            msg.update(widgets=[], expected_revision="stale")
+        await client.send_json(msg)
+        reply = await client.receive_json()
+        assert reply["error"]["code"] == "unauthorized"

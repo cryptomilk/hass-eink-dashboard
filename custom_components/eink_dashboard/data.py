@@ -16,7 +16,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import asyncio
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
@@ -43,6 +44,8 @@ class EinkDashboardRuntimeData:
     """Persists and loads the widget list."""
     widgets: list[Widget]
     """Current widget list, loaded from ``store`` at setup."""
+    layout_lock: asyncio.Lock = field(default_factory=asyncio.Lock, init=False)
+    """Serialize writes from the editor and WebSocket clients."""
     entity: EinkDashboardImage | None = None
     """The dashboard image entity, set by the image platform."""
     battery_sensor: EinkDashboardBatterySensor | None = None

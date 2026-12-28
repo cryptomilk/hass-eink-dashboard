@@ -16,6 +16,8 @@ headless browser or other server component required running.
   mounted the other way round
 - **WYSIWYG Lovelace editor** - drag, resize, and configure widgets on a
   server-rendered SVG preview that matches your device's exact pixel dimensions
+- **[Layout editing with Home Assistant MCP](docs/mcp-layout.md)** - ask an AI
+  assistant to arrange widgets, preview changes and save your dashboard
 - **Pull and push delivery** - devices can fetch the image on their own
   schedule (Kindle), or have HA push it via webhook (TRMNL) or an automation
   (OpenDisplay)
