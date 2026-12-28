@@ -21,16 +21,8 @@ import logging
 from aiohttp import web
 from homeassistant.components.http import HomeAssistantView
 
-from .battery import build_entity_state, resolve_battery_level
-from .const import (
-    DEFAULT_HEIGHT,
-    DEFAULT_WIDTH,
-    MAX_WIDGETS,
-    WidgetType,
-    default_list_row_height,
-    resolve_device_preset,
-)
 from .data import get_loaded_entry
+from .layout import layout_snapshot, save_layout, validate_widgets
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -49,49 +41,7 @@ class EinkLayoutView(HomeAssistantView):
         if entry is None:
             raise web.HTTPNotFound()
 
-        widgets = entry.runtime_data.widgets
-        width = entry.options.get("width", DEFAULT_WIDTH)
-        height = entry.options.get("height", DEFAULT_HEIGHT)
-
-        device_model = entry.options.get("device_model", "custom")
-        preset = resolve_device_preset(entry.options)
-
-        battery_entity_id = entry.options.get("battery_entity_id")
-        states: dict = {}
-        if battery_entity_id:
-            entity_state = build_entity_state(hass, battery_entity_id)
-            if entity_state is not None:
-                states[battery_entity_id] = entity_state
-        device_battery_level, _ = resolve_battery_level(
-            battery_entity_id,
-            states,
-            entry.runtime_data.battery_sensor,
-        )
-
-        return web.json_response(
-            {
-                "widgets": widgets,
-                "display": {
-                    "width": width,
-                    "height": height,
-                    "display_levels": preset.display_levels,
-                    "row_height": default_list_row_height(entry.options),
-                },
-                "device": {
-                    "name": entry.title,
-                    "model": device_model,
-                    "model_label": preset.label,
-                    "orientation": entry.options.get(
-                        "orientation", "portrait"
-                    ),
-                    "area_id": entry.options.get("area_id"),
-                    "has_webhooks": bool(
-                        entry.options.get("webhook_urls", [])
-                    ),
-                    "device_battery_level": device_battery_level,
-                },
-            }
-        )
+        return web.json_response(layout_snapshot(hass, entry))
 
     async def post(self, request: web.Request, entry_id: str) -> web.Response:
         """Validate and persist a new widget list, then trigger a refresh."""
@@ -105,43 +55,12 @@ class EinkLayoutView(HomeAssistantView):
         except ValueError:
             raise web.HTTPBadRequest(text="Invalid JSON") from None
 
-        if not isinstance(body, list):
-            raise web.HTTPBadRequest(text="Body must be a list")
-
-        if len(body) > MAX_WIDGETS:
-            raise web.HTTPBadRequest(text="Too many widgets")
-
-        valid_types = {t.value for t in WidgetType}
-        # Field values may be any JSON type, including nested objects
-        # (e.g. the entity widget's per-role "fonts" overrides).
-        _allowed_field_types = (
-            str,
-            int,
-            float,
-            bool,
-            list,
-            dict,
-            type(None),
-        )
-        for widget in body:
-            if not isinstance(widget, dict):
-                raise web.HTTPBadRequest(text="Each widget must be an object")
-            if widget.get("type") not in valid_types:
-                raise web.HTTPBadRequest(
-                    text=f"Invalid widget type: {widget.get('type')}"
-                )
-            for key, val in widget.items():
-                if key != "type" and not isinstance(val, _allowed_field_types):
-                    raise web.HTTPBadRequest(
-                        text=f"Invalid value type for field '{key}'"
-                    )
-
-        data = entry.runtime_data
-        await data.store.async_save(body)
-        data.widgets = body
-        if data.entity is None:
+        try:
+            widgets = validate_widgets(body)
+        except ValueError as err:
+            raise web.HTTPBadRequest(text=str(err)) from err
+        if await save_layout(entry, widgets) is None:
             raise web.HTTPServiceUnavailable()
-        await data.entity.async_request_refresh(body)
 
         return web.json_response({"status": "ok"})
 

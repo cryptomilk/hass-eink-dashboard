@@ -77,6 +77,7 @@ from .data import (
     get_loaded_entry,
 )
 from .http import EinkLayoutView, EinkPublicImageView
+from .layout import ws_get_layout, ws_set_layout
 from .store import EinkDashboardStore
 from .svg_render import render_widget_svg
 from .widgets.week_calendar import week_calendar_entity_ids
@@ -1118,6 +1119,8 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
         hass,
         f"/eink_dashboard/frontend/eink-dashboard-card.js?v={asset_version}",
     )
+    websocket_api.async_register_command(hass, ws_get_layout)
+    websocket_api.async_register_command(hass, ws_set_layout)
     websocket_api.async_register_command(hass, ws_render_widget)
     websocket_api.async_register_command(hass, ws_render_widgets)
     _LOGGER.debug("async_setup: complete")
