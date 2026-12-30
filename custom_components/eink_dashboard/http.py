@@ -19,7 +19,8 @@ from __future__ import annotations
 import logging
 
 from aiohttp import web
-from homeassistant.components.http import HomeAssistantView
+from homeassistant.auth.permissions.const import POLICY_READ
+from homeassistant.components.http import KEY_HASS_USER, HomeAssistantView
 
 from .battery import build_entity_state, resolve_battery_level
 from .const import (
@@ -31,6 +32,7 @@ from .const import (
     resolve_device_preset,
 )
 from .data import get_loaded_entry
+from .pictures import picture_entity
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -130,6 +132,10 @@ class EinkLayoutView(HomeAssistantView):
                 raise web.HTTPBadRequest(
                     text=f"Invalid widget type: {widget.get('type')}"
                 )
+            if (source := picture_entity(widget)) and not request[
+                KEY_HASS_USER
+            ].permissions.check_entity(source, POLICY_READ):
+                raise web.HTTPForbidden()
             for key, val in widget.items():
                 if key != "type" and not isinstance(val, _allowed_field_types):
                     raise web.HTTPBadRequest(

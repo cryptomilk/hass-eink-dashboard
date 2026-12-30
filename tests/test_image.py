@@ -1106,3 +1106,105 @@ class TestWebhookPush:
             await entity._async_refresh(None)
             mock_push.assert_not_called()
             assert entity._rendered == blank_bytes
+
+
+def _picture(left: str = "black") -> bytes:
+    """Return a two-tone, wide PNG with a transparent right half."""
+    image = Image.new("RGBA", (40, 20))
+    image.paste(left, (0, 0, 20, 20))
+    stream = io.BytesIO()
+    image.save(stream, "PNG")
+    return stream.getvalue()
+
+
+async def test_picture_widgets(hass: HomeAssistant, make_entity) -> None:
+    """Render the image in both widgets and refresh it once per render."""
+    # A 2:1 source fits centered in each square, with transparent margins.
+    from homeassistant.components.image import Image as Source
+
+    dashboard, _ = make_entity()
+    hass.states.async_set("image.comic", "2026-12-01T10:00:00+00:00")
+    widgets = [
+        {"type": "entity", "attribute": "image", "x": 0},
+        {"type": "tile", "state_content": "image", "x": 100},
+    ]
+    for widget in widgets:
+        widget.update(entity="image.comic", y=0, w=100, h=100)
+    with patch("homeassistant.components.image.async_get_image") as fetch:
+        fetch.return_value = Source("image/png", _picture())
+        await dashboard.async_request_refresh(widgets)
+        rendered = _png_from_bytes(await dashboard.async_image()).convert("L")
+        for x in (0, 100):
+            assert rendered.getpixel((x + 25, 50)) == 0
+            assert rendered.getpixel((x + 75, 50)) == 255
+            assert rendered.getpixel((x + 25, 10)) == 255
+        fetch.assert_awaited_once_with(hass, "image.comic")
+        fetch.return_value = Source("image/png", _picture("white"))
+        await dashboard.async_request_refresh()
+        updated = _png_from_bytes(await dashboard.async_image()).convert("L")
+        assert updated.getpixel((25, 50)) == 255
+        assert fetch.await_count == 2
+
+
+async def test_picture_source_selection(hass: HomeAssistant) -> None:
+    """Skip dashboards, missing sources and ordinary text widgets."""
+    # A dashboard reference must not trigger another image read.
+    from custom_components.eink_dashboard.pictures import async_fetch_pictures
+
+    entry = er.async_get(hass).async_get_or_create("image", DOMAIN, "screen")
+    states = {
+        source: {"state": "unknown", "attributes": {}}
+        for source in (entry.entity_id, "image.private", "sensor.other")
+    }
+    states["image.offline"] = {"state": "unavailable"}
+    widgets = [
+        {"type": "entity", "attribute": "image", "entity": eid}
+        for eid in (
+            entry.entity_id,
+            "image.missing",
+            "image.offline",
+            "sensor.other",
+        )
+    ]
+    widgets.extend(
+        [
+            {"type": "tile", "entity": "image.private"},
+            {"type": "entity", "entity": "image.private", "attribute": "name"},
+        ]
+    )
+    with patch("homeassistant.components.image.async_get_image") as fetch:
+        await async_fetch_pictures(hass, widgets, states)
+        fetch.assert_not_awaited()
+
+
+async def test_picture_failure_is_local(hass: HomeAssistant) -> None:
+    """A broken source leaves its area transparent without hiding others."""
+    # Do not embed malformed bytes, including arbitrary SVG from a provider.
+    from homeassistant.components.image import Image as Source
+    from homeassistant.exceptions import HomeAssistantError
+
+    from custom_components.eink_dashboard.pictures import async_fetch_pictures
+    from custom_components.eink_dashboard.svg_render import render_widget_svg
+
+    states = {
+        eid: {"state": "unknown"}
+        for eid in ("image.error", "image.svg", "image.ok")
+    }
+    widgets = [
+        {"type": "tile", "state_content": "image", "entity": eid}
+        for eid in states
+    ]
+
+    async def get_image(hass, entity_id):
+        """Return a different provider result for each widget."""
+        if entity_id == "image.error":
+            raise HomeAssistantError("missing")
+        if entity_id == "image.svg":
+            return Source("image/svg+xml", b"<svg/>")
+        return Source("image/png", _picture())
+
+    with patch("homeassistant.components.image.async_get_image", get_image):
+        await async_fetch_pictures(hass, widgets, states)
+    config = {"width": 100, "height": 100, "states": states}
+    svgs = [render_widget_svg(widget, config) for widget in widgets]
+    assert ["<image " in svg for svg in svgs] == [False, False, True]
