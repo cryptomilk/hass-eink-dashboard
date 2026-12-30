@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="{{ w }}" height="{{ h }}">
+{%- if picture -%}
+<image width="{{ w }}" height="{{ h }}" preserveAspectRatio="xMidYMid meet"
+       href="data:image/png;base64,{{ picture }}"/>
+{%- endif -%}
+</svg>

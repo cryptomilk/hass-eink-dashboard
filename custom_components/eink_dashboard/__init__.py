@@ -77,6 +77,7 @@ from .data import (
     get_loaded_entry,
 )
 from .http import EinkLayoutView, EinkPublicImageView
+from .pictures import async_fetch_pictures
 from .store import EinkDashboardStore
 from .svg_render import render_widget_svg
 from .widgets.week_calendar import week_calendar_entity_ids
@@ -954,6 +955,9 @@ async def ws_render_widget(
             return
         widget = widgets[idx]
     config = await _build_display_config(hass, entry)
+    await async_fetch_pictures(
+        hass, [widget], config["states"], connection.user
+    )
     await _fetch_forecasts(hass, [widget], config["states"])
     await _fetch_history(hass, [widget], config["states"])
     await _fetch_calendar_events(hass, [widget], config["states"])
@@ -1021,6 +1025,9 @@ async def ws_render_widgets(
 
     widgets = msg.get("widgets") or list(entry.runtime_data.widgets)
     config = await _build_display_config(hass, entry)
+    await async_fetch_pictures(
+        hass, widgets, config["states"], connection.user
+    )
     await _fetch_forecasts(hass, widgets, config["states"])
     await _fetch_history(hass, widgets, config["states"])
     await _fetch_calendar_events(hass, widgets, config["states"])

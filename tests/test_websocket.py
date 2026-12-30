@@ -717,3 +717,53 @@ class TestWsRenderWidgets:
 
         assert not result["success"]
         assert result["error"]["code"] == websocket_api.ERR_INVALID_FORMAT
+
+
+async def test_image_preview_permissions(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, hass_admin_user
+) -> None:
+    """Check permissions for single and batch picture previews."""
+    # The editor may send an unsaved widget with an arbitrary source ID.
+    client, entry = await _setup_entry(hass, hass_ws_client)
+    hass.states.async_set("image.comic", "unknown")
+    widget = {
+        "type": "tile",
+        "entity": "image.comic",
+        "state_content": "image",
+    }
+    with (
+        patch.object(
+            type(hass_admin_user.permissions),
+            "check_entity",
+            return_value=False,
+        ),
+        patch("homeassistant.components.image.async_get_image") as fetch,
+    ):
+        one = await _send_render_widget(
+            client, entry.entry_id, 0, widget=widget
+        )
+        many = await _send_render_widgets(
+            client, entry.entry_id, widgets=[widget], msg_id=2
+        )
+        assert one["success"] and many["success"]
+        assert "<image " not in one["result"]["svg"]
+        fetch.assert_not_awaited()
+
+    # With permission the editor sees the same PNG as the scheduled render.
+    import io
+
+    from homeassistant.components.image import Image as Source
+    from PIL import Image
+
+    buf = io.BytesIO()
+    Image.new("RGB", (10, 10), "black").save(buf, "JPEG")
+    with patch("homeassistant.components.image.async_get_image") as fetch:
+        fetch.return_value = Source("image/jpeg", buf.getvalue())
+        one = await _send_render_widget(
+            client, entry.entry_id, 0, widget=widget, msg_id=3
+        )
+        many = await _send_render_widgets(
+            client, entry.entry_id, widgets=[widget], msg_id=4
+        )
+        assert "data:image/png;base64," in one["result"]["svg"]
+        assert many["result"]["svgs"] == [one["result"]["svg"]]

@@ -60,6 +60,7 @@ from .const import (
     WebhookTarget,
     WidgetType,
 )
+from .pictures import async_fetch_pictures
 from .push import async_push_image
 from .render import render_dashboard
 
@@ -233,6 +234,7 @@ class EinkDashboardImage(ImageEntity):
                 states = self._build_states()
                 await self._async_enrich_entity_icons(states)
                 await self._async_enrich_display_precision(states)
+                await async_fetch_pictures(self.hass, self._widgets, states)
                 await self._async_fetch_forecasts(states)
                 await self._async_fetch_history(states)
                 await self._async_fetch_calendar_events(states)

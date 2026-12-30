@@ -841,3 +841,25 @@ class TestEinkLayoutViewPost:
         resp = await client.post(_layout_url(entry.entry_id), json=[])
 
         assert resp.status == 401
+
+
+async def test_picture_requires_read_permission(
+    hass: HomeAssistant, hass_client: ClientSessionGenerator, hass_admin_user
+) -> None:
+    """Reject a layout that would publish an unreadable image."""
+    # A denied layout must neither persist the source nor trigger a render.
+    from unittest.mock import patch
+
+    entry = await _setup_entry(hass)
+    store = entry.runtime_data.store
+    store.async_save = AsyncMock()
+    client = await hass_client()
+    widgets = [
+        {"type": "entity", "entity": "image.comic", "attribute": "image"}
+    ]
+    with patch.object(
+        type(hass_admin_user.permissions), "check_entity", return_value=False
+    ):
+        resp = await client.post(_layout_url(entry.entry_id), json=widgets)
+    assert resp.status == 403
+    store.async_save.assert_not_awaited()

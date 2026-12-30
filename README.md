@@ -196,6 +196,21 @@ conditions in the same format as `visibility`. When met, the tile renders
 inverted (solid black card, white text/icon) as a "needs attention" signal
 on e-ink.
 
+### Showing an image entity
+
+Choose an `image.*` entity in an **Entity** or **Tile** widget. Enter
+`image` in **Attribute** (Entity) or **State attribute** (Tile). The picture
+fills the widget in place of its text and icon, keeping its aspect ratio.
+Leave the field empty to show the usual update time.
+
+Only choose pictures you want to share. Saving the layout includes them
+in the public dashboard PNG and any configured webhook deliveries.
+
+The dashboard reads PNG, JPEG, GIF and WebP images on each refresh. It
+uses the first frame, limits the long edge to 1,600 pixels and leaves the
+widget empty when the image is unavailable, belongs to an E-Ink Dashboard,
+exceeds 16 megapixels or exceeds 5 MiB before or after conversion to PNG.
+
 ## Device setup
 
 ### Kindle

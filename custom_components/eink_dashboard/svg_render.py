@@ -51,6 +51,8 @@ from .const import (
     DEFAULT_BLACK_TEXT,
     DEFAULT_FONT_FAMILY,
     DEFAULT_PIXEL_FONTS,
+    DEFAULT_ROW_H,
+    PADDING,
     DisplayConfig,
     FontFamily,
     Widget,
@@ -66,6 +68,7 @@ from .fonts import (
     pixel_fonts_active,
     pixel_fonts_context,
 )
+from .pictures import picture_entity
 
 _hex_white = color_to_hex(COLOR_WHITE)
 _hex_black = color_to_hex(COLOR_BLACK)
@@ -733,6 +736,15 @@ def render_widget_svg(
             renderer.
     """
     wtype = widget["type"]
+    if source := picture_entity(widget):
+        data = config.get("states", {}).get(source, {}).get("picture")
+        x = widget.get("x", PADDING)
+        rows = 2 if wtype == WidgetType.ENTITY else 1
+        return _jinja_env.get_template("picture.svg.j2").render(
+            w=max(1, widget.get("w", config["width"] - x)),
+            h=max(1, widget.get("h", rows * DEFAULT_ROW_H)),
+            picture=data,
+        )
     requested_family = config.get("font_family", DEFAULT_FONT_FAMILY)
     pixel_fonts = config.get("pixel_fonts", DEFAULT_PIXEL_FONTS)
     # The template is rendered inside these contexts because the
