@@ -238,6 +238,19 @@ describe("SCHEMAS", () => {
     ]);
   });
 
+  it("calendar date_label offers day/time, time and day", () => {
+    // The event label select defaults to the existing day-and-time
+    // label and offers the time-only and day-only variants.
+    const schema = SCHEMAS.calendar(DISPLAY);
+    const field = findField(schema, "date_label");
+    expect(field?.default).toBe("day_time");
+    expect(field?.selector?.select?.options?.map((o) => o.value)).toEqual([
+      "day_time",
+      "time",
+      "day",
+    ]);
+  });
+
   it("weather mode field offers full, forecast, and current options", () => {
     const schema = SCHEMAS.weather(DISPLAY);
     const field = findField(schema, "mode");

@@ -540,6 +540,12 @@ export interface CalendarWidget extends WidgetBase {
    * Defaults to 7.
    */
   days_ahead?: number;
+  /**
+   * Content of each event's right-hand label: `"day_time"` (default,
+   * e.g. "Today 14:30"), `"time"` ("14:30"; all-day events keep their
+   * day label), or `"day"` ("Today").
+   */
+  date_label?: "day_time" | "time" | "day";
   /** Decorative frame style. */
   card_style?: CardStyle;
   /**
